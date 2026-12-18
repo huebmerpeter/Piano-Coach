@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Piano Coach</title>
+<meta name="claude:search" content="Piano Coach ist eine installierbare Piano-Lern-App (PWA). Sie empfängt Töne eines E-Pianos per USB-MIDI, spielt sie über einen eingebauten Synthesizer ab, zeigt Noten als Notenzeilen oder fallende Noten und prüft, ob man richtig spielt. Dunkles, modernes Design mit vielen Einstellungen. Ähnlich wie Synthesia oder Simply Piano.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0b0b12">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app" class="v-lib">
+  <header id="top">
+    <div class="brand"><span class="logo">♪</span><b>Piano Coach</b></div>
+    <button id="chip" class="chip" data-go="dev"><i class="dot"></i><span id="chipText">Nicht verbunden</span></button>
+  </header>
+  <main>
+    <section id="v-play" class="view">
+      <div id="empty" class="empty">
+        <div class="big">🎹</div><h2>Noch kein Lied gewählt</h2><p>Wähle in der Bibliothek ein Lied oder füge ein eigenes hinzu.</p>
+        <button class="btn primary" data-go="lib">Zur Bibliothek</button>
+      </div>
+      <div id="player" class="player" hidden>
+        <div class="ptop">
+          <button class="ibtn" id="pBack" aria-label="Zurück">‹</button>
+          <div class="ptitle"><b id="pTitle">–</b><small id="pSub"></small></div>
+          <button class="ibtn" id="pSheet" aria-label="Vorlage anzeigen" title="Original-Screenshots">🖼</button>
+          <button class="ibtn" id="pCfg" aria-label="Übungsoptionen">⚙</button>
+        </div>
+        <div class="pctl">
+          <div class="seg" id="segMode"></div>
+          <div class="seg" id="segHands"></div>
+          <div class="tempo"><button class="ibtn sm" id="tDown">−</button><b id="tVal">100 %</b><button class="ibtn sm" id="tUp">+</button></div>
+          <button class="chipbtn" id="bMetro">Metronom</button>
+          <button class="chipbtn" id="bLoop">Schleife</button>
+        </div>
+        <div class="stagewrap">
+          <canvas id="stage"></canvas>
+          <div id="overlay" class="overlay" hidden></div>
+          <div id="toast" class="toast" hidden></div>
+        </div>
+        <div class="pinfo"><div id="now" class="now">–</div><div id="live" class="live"></div></div>
+        <div class="pbar">
+          <button class="ibtn" id="bRestart" aria-label="Von vorn">↺</button>
+          <button class="play" id="bPlay" aria-label="Start">▶</button>
+          <label class="startbar">ab Takt <input id="startBar" type="number" min="1" value="1" inputmode="numeric"></label>
+        </div>
+        <canvas id="kb"></canvas>
+      </div>
+    </section>
+
+    <section id="v-lib" class="view scroll">
+      <div class="head"><h1>Bibliothek</h1><button class="btn primary" id="addSong">+ Neues Lied</button></div>
+      <div id="songs" class="songs"></div>
+      <p class="hint">Tipp: Mache Screenshots deines Notenblatts, füge sie zu einem Lied hinzu und lass dir die Noten von Claude in den Notentext umschreiben. Siehe „Neues Lied“.</p>
+    </section>
+
+    <section id="v-dev" class="view scroll">
+      <div class="head"><h1>Verbinden</h1></div>
+      <div class="card hero" id="devCard">
+        <div class="status"><i class="dot big" id="devDot"></i><div><b id="devTitle">Nicht verbunden</b><small id="devSub">E-Piano per USB-C/OTG anschließen und „Verbinden“ tippen.</small></div></div>
+        <button class="btn primary wide" id="btnConnect">MIDI verbinden</button>
+        <div id="devErr" class="err" hidden></div>
+      </div>
+      <div class="card"><h3>Geräte</h3><div id="devList" class="devlist"><p class="dim">Noch keine Geräte gefunden.</p></div></div>
+      <div class="card"><h3>Test</h3>
+        <div class="row"><button class="btn" id="btnSound">Testton</button><button class="btn" id="btnPanic">Alle Töne aus</button></div>
+        <div id="lastNote" class="lastnote">Spiele eine Taste auf deinem Piano …</div>
+        <div id="monitor" class="monitor"></div>
+      </div>
+      <div class="card"><h3>Hilfe bei Problemen</h3>
+        <ul class="help">
+          <li>Das Piano muss „USB-MIDI“ (class compliant) unterstützen. Das tun fast alle modernen E-Pianos mit USB-„to Host“-Anschluss.</li>
+          <li>Kabel: USB-C-Stecker am Handy, am Piano das passende Kabel (meist USB-B). Ein OTG-Adapter ist nötig, wenn das Kabel am Handy USB-A hat.</li>
+          <li>Beim ersten Mal fragt Android nach dem Zugriff auf das USB-Gerät. Mit „Zulassen“ bestätigen.</li>
+          <li>Web MIDI läuft in Chrome (Android). Wenn nichts erscheint: Kabel neu einstecken, dann auf „MIDI verbinden“ tippen.</li>
+          <li>Doppelter Ton? Stelle am Piano „Local Control“ aus oder schalte oben in den Einstellungen „Klang des Handys“ ab.</li>
+          <li>Der Ton verzögert sich? Bluetooth-Kopfhörer erzeugen Latenz. Kabelgebunden ist besser.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="v-set" class="view scroll">
+      <div class="head"><h1>Einstellungen</h1><button class="btn" id="resetSet">Zurücksetzen</button></div>
+      <div id="settings"></div>
+      <div class="card"><h3>Daten</h3>
+        <div class="row"><button class="btn" id="exportAll">Bibliothek sichern</button><button class="btn" id="importAll">Wiederherstellen</button></div>
+        <p class="dim small">Alle Lieder liegen nur auf diesem Gerät. Die Sicherung enthält Notentexte, keine Screenshots.</p>
+      </div>
+      <p class="hint center">Piano Coach · läuft komplett offline, nichts wird hochgeladen.</p>
+    </section>
+  </main>
+  <nav id="tabs">
+    <button data-go="play"><i>▶</i><span>Üben</span></button>
+    <button data-go="lib" class="on"><i>♫</i><span>Lieder</span></button>
+    <button data-go="dev"><i>⚡</i><span>Verbinden</span></button>
+    <button data-go="set"><i>⚙</i><span>Optionen</span></button>
+  </nav>
+</div>
+<div id="sheetRoot"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
